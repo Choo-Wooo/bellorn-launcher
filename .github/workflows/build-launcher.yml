@@ -66,6 +66,13 @@ jobs:
           for file in mac-{arm64,x64}.{dmg,zip} Setup.exe Portable.exe; do
             test -s "artifacts/Bellorn-$version-$file"
           done
+          (cd artifacts && sha256sum \
+            "Bellorn-$version-mac-arm64.dmg" \
+            "Bellorn-$version-mac-arm64.zip" \
+            "Bellorn-$version-mac-x64.dmg" \
+            "Bellorn-$version-mac-x64.zip" \
+            "Bellorn-$version-Setup.exe" \
+            "Bellorn-$version-Portable.exe" > SHA256SUMS)
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" artifacts/* --clobber
           else
