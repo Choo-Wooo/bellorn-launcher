@@ -228,10 +228,13 @@ test('MSA · 계정 목록의 type만 판별하고 원본 보존', async (t) => 
   const { root } = await fixture(t)
   assert.equal(await hasMsaAccount(root), false)
   const f = path.join(root, 'accounts.json')
-  for (const type of ['offline', 'msa']) {
-    const content = JSON.stringify({ accounts: [{ tokens: { type: 'msa', token: 'fake' }, type }] })
+  for (const type of ['offline', 'msa', 'MSA']) {
+    const content = JSON.stringify({
+      accounts: [{ active: true, entitlement: { canPlayMinecraft: true }, tokens: { type: 'MSA', token: 'fake' }, type }],
+      formatVersion: 3,
+    })
     await fs.writeFile(f, content)
-    assert.equal(await hasMsaAccount(root), type === 'msa')
+    assert.equal(await hasMsaAccount(root), type.toLowerCase() === 'msa')
     assert.equal(await fs.readFile(f, 'utf8'), content)
   }
 })

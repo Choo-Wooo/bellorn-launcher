@@ -16,15 +16,15 @@ async function detect(config = {}) {
   const candidates = win
     ? [
         path.join(env.LOCALAPPDATA || home, 'Programs/PrismLauncher/prismlauncher.exe'),
+        path.join(env.LOCALAPPDATA || home, 'PrismLauncher/prismlauncher.exe'),
         path.join(env.ProgramFiles || 'C:\\Program Files', 'PrismLauncher/prismlauncher.exe'),
+        path.join(
+          env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)',
+          'PrismLauncher/prismlauncher.exe',
+        ),
         path.join(home, 'scoop/apps/prismlauncher/current/prismlauncher.exe'),
       ]
     : ['/Applications/' + suffix, path.join(home, 'Applications', suffix)]
-  const data =
-    config.data ||
-    (win
-      ? path.join(env.APPDATA || home, 'PrismLauncher')
-      : path.join(home, 'Library/Application Support/PrismLauncher'))
   let exe = ''
   for (const file of config.exe ? [config.exe] : candidates) {
     try {
@@ -33,6 +33,24 @@ async function detect(config = {}) {
         break
       }
     } catch {}
+  }
+  const defaultData = win
+    ? path.join(env.APPDATA || home, 'PrismLauncher')
+    : path.join(home, 'Library/Application Support/PrismLauncher')
+  let data = config.data || defaultData
+  if (!config.data && win && exe) {
+    const portableDir = path.dirname(exe)
+    const hasDefault = await fs
+      .stat(path.join(defaultData, 'accounts.json'))
+      .then((s) => s.isFile())
+      .catch(() => false)
+    if (!hasDefault) {
+      const hasPortable = await Promise.any([
+        fs.stat(path.join(portableDir, 'accounts.json')).then((s) => s.isFile()),
+        fs.stat(path.join(portableDir, 'prismlauncher.cfg')).then((s) => s.isFile()),
+      ]).catch(() => false)
+      if (hasPortable) data = portableDir
+    }
   }
   return {
     exe,
@@ -45,8 +63,9 @@ async function detect(config = {}) {
 async function hasMsaAccount(data) {
   // Stream keys only. Never materialize account objects or token strings.
   try {
-    const { file, info } = await target(data, 'accounts.json')
-    if (!info || info.size > 16 * 1024 * 1024) return false
+    const file = path.join(path.resolve(data), 'accounts.json')
+    const info = await fs.lstat(file)
+    if (info.isSymbolicLink() || !info.isFile() || info.size > 16 * 1024 * 1024) return false
     const stream = parser.asStream({ packStrings: false, streamKeys: false, packKeys: true })
     const source = createReadStream(file)
     source.on('error', (err) => stream.destroy(err)).pipe(stream)
@@ -68,9 +87,9 @@ async function hasMsaAccount(data) {
           match = accounts && depth === 3 && key === 'type'
           value = ''
         }
-        if (t.name === 'stringChunk' && match) value = (value + t.value).slice(0, 4)
+        if (t.name === 'stringChunk' && match) value = (value + t.value).slice(0, 8)
         if (t.name === 'endString') {
-          if (match && value === 'msa') found = true
+          if (match && value.toLowerCase() === 'msa') found = true
           match = false
           key = ''
         }
