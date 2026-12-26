@@ -1,0 +1,90 @@
+{
+  "name": "bellorn-launcher",
+  "version": "1.0.0",
+  "private": true,
+  "description": "벨로른 연대기 전용 접속기",
+  "author": "Bellorn Chronicles",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/engine.test.js",
+    "qa": "electron test/qa.js",
+    "dist:mac": "electron-builder --mac --arm64 --x64 --publish never",
+    "dist:win": "electron-builder --win --x64 --publish never"
+  },
+  "build": {
+    "appId": "com.bellorn.chronicles.launcher",
+    "productName": "Bellorn Chronicles Launcher",
+    "files": [
+      "src/**",
+      "renderer/**",
+      "build/icon.png"
+    ],
+    "mac": {
+      "identity": null,
+      "icon": "build/icon.icns",
+      "category": "public.app-category.games",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Bellorn-${version}-mac-${arch}.${ext}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false,
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "artifactName": "Bellorn-${version}-Setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "Bellorn-${version}-Portable.${ext}"
+    }
+  },
+  "dependencies": {
+    "semver": "7.8.6",
+    "stream-json": "3.9.1",
+    "yauzl": "3.4.0"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "prettier": "3.10.3",
+    "sharp": "0.35.6",
+    "yazl": "3.3.1"
+  },
+  "overrides": {
+    "minimatch@>=9 <11": "11.0.27",
+    "semver@7.7.4": "7.8.6",
+    "tar@^7": "8.2.1"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

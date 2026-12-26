@@ -1,0 +1,75 @@
+name: Build Bellorn Launcher
+
+on:
+  push:
+    tags: ['launcher-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: mac
+          - os: windows-latest
+            target: win
+    runs-on: ${{ matrix.os }}
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist:${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bellorn-${{ matrix.target }}
+          if-no-files-found: error
+          path: |
+            dist/Bellorn-*.dmg
+            dist/Bellorn-*.zip
+            dist/Bellorn-*.exe
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bellorn-*
+          path: artifacts
+          merge-multiple: true
+      - name: Attach installers without replacing the latest pack manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          tag="launcher-v$version"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "$tag" ]]; then
+            echo "Expected tag $tag" >&2
+            exit 1
+          fi
+          for file in mac-{arm64,x64}.{dmg,zip} Setup.exe Portable.exe; do
+            test -s "artifacts/Bellorn-$version-$file"
+          done
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" artifacts/* --clobber
+          else
+            gh release create "$tag" artifacts/* --target "$GITHUB_SHA" --latest=false \
+              --title "Bellorn Chronicles Launcher $version" \
+              --notes "무서명 배포본입니다. macOS는 CPU에 맞는 DMG 또는 ZIP을, Windows는 설치형 Setup 또는 무설치 Portable을 선택하세요."
+          fi
