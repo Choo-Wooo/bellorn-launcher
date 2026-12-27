@@ -121,11 +121,13 @@ async function ensureInstance(data, m, ram = 6144) {
     MaxMemAlloc: ram,
     iconKey: 'bellorn',
   }
-  const rest = lines.filter((line) => line && !Object.hasOwn(fields, line.split('=')[0]))
+  const rest = lines.filter(
+    (line) => line && line.trim() !== '[General]' && !Object.hasOwn(fields, line.split('=')[0]),
+  )
   await write(
     instance,
     'instance.cfg',
-    [...Object.entries(fields).map(([k, v]) => k + '=' + v), ...rest, ''].join('\n'),
+    ['[General]', ...Object.entries(fields).map(([k, v]) => k + '=' + v), ...rest, ''].join('\n'),
   )
   await write(
     instance,

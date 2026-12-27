@@ -1,6 +1,6 @@
 {
   "name": "bellorn-launcher",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "벨로른 연대기 전용 접속기",
   "author": "Bellorn Chronicles",
@@ -18,7 +18,8 @@
     "files": [
       "src/**",
       "renderer/**",
-      "build/icon.png"
+      "build/icon.png",
+      "build/icon.ico"
     ],
     "mac": {
       "identity": null,
@@ -57,11 +58,13 @@
           ]
         }
       ],
-      "signAndEditExecutable": false,
-      "icon": "build/icon.png"
+      "icon": "build/icon.ico"
     },
     "nsis": {
-      "artifactName": "Bellorn-${version}-Setup.${ext}"
+      "artifactName": "Bellorn-${version}-Setup.${ext}",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico"
     },
     "portable": {
       "artifactName": "Bellorn-${version}-Portable.${ext}"

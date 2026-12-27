@@ -34,6 +34,7 @@ async function start() {
     height: 680,
     minWidth: 960,
     minHeight: 600,
+    icon: path.join(__dirname, '../build/icon.png'),
     titleBarStyle: 'hidden',
     trafficLightPosition: { x: 19, y: 27 },
     ...(process.platform === 'win32'
